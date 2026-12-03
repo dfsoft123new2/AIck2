@@ -7957,11 +7957,11 @@ const TOKEN_UPGRADES = Object.freeze([
 const LEAK_CARD = Object.freeze({
   id: 'leak',
   n: '权重泄露',
-  c: '镜像复制最强单卡产出',
+  c: '总产出按持有数^0.4折算',
   lab: 'open',
   cap: 0,
   base: 0,
-  d: '一份来路不明的 .safetensors 权重镜像。每持有一份都会完整复制你当前最强单张模型卡的实时产出（含思考强度与微调加成），且首次获得永久提供 +50% 图鉴产出加成。'
+  d: '一份来路不明的 .safetensors 权重镜像。权重泄露总产出按持有数^0.4折算：1 张等于当前最高产出单卡，n 张等于 n^0.4 张最高产出单卡（含思考强度与微调加成）；首次获得还会永久提供 +50% 图鉴产出加成。'
 });
 
 const CRYSTAL_RESEARCH = Object.freeze([
@@ -8216,10 +8216,11 @@ function bestSingleCardOutput(S,buffs,context=createProductionContext(S,buffs)){
  }
  return best;
 }
-function leakOutputPerSec(S,buffs){
+function leakOutputFactor(count){return Math.pow(Math.max(0,Number(count)||0),.4);}
+function leakOutputPerSec(S,buffs,context){
  const count=Math.max(0,Number(S.leaks)||0);if(!count)return 0;
- const best=bestSingleCardOutput(S,buffs);
- return best?count*best.output:0;
+ const best=bestSingleCardOutput(S,buffs,context);
+ return best?leakOutputFactor(count)*best.output:0;
 }
 function totalTokenPerSec(S,buffs,context){
  context??=createProductionContext(S,buffs);
@@ -8238,7 +8239,7 @@ function totalTokenPerSec(S,buffs,context){
   if(topThink>=0){const single=baseUnit*THINK_LEVELS[topThink].mul;if(single>bestSingle)bestSingle=single;}
  }
  const leaks=Math.max(0,Number(S.leaks)||0);
- if(leaks>0&&bestSingle>0)total+=leaks*bestSingle;
+ if(leaks>0&&bestSingle>0)total+=leakOutputFactor(leaks)*bestSingle;
  _writeProductionCache(cache,key,{context,value:total});
  return total;
 }
@@ -8247,7 +8248,7 @@ function pendingCrystals(S){return S.tokens<RESET_THRESHOLD?0:Math.floor(10*Math
 function passiveCrystalPerSec(S){return S.research?.autoCrystal>=1?pendingCrystals(S)*.01:0;}
 function offlineRate(S){return Math.min(1,.3+.1*Math.max(0,Number(S.research?.offlineEff)||0));}
 function computeOfflineProgress(S,elapsedSec){const elapsed=Number.isFinite(Number(elapsedSec))?Math.max(0,Number(elapsedSec)):0,effective=elapsed*offlineRate(S);return {elapsedSec:elapsed,tokenGain:totalTokenPerSec(S,[])*effective,crystalGain:passiveCrystalPerSec(S)*effective};}
-const economyAPI={formatNum,formatMul,formatProb,formatDuration,thinkingLuckMul,thinkingProbs,leakChance,packModels,packWeights,agentPackTools,agentPackWeights,upFocusChance,packDiscountMul,packUnitCost,pullBatchCount,pullTotalCost,pullCloneCount,pullIntervalSec,pityGoal,buffMul,totalCopies,bestThinkLevel,isModelOwned,dexInfo,labStats,seriesInfo,agentSynergyMul,agentBoostDetails,invalidateProductionCache,modelTrainMul,modelTrainCost,quoteModelTrain,globalMulParts,globalMul,createProductionContext,modelUnitOutput,modelOutputPerSec,bestSingleCardOutput,leakOutputPerSec,totalTokenPerSec,crystalGainMul,pendingCrystals,passiveCrystalPerSec,offlineRate,computeOfflineProgress};
+const economyAPI={formatNum,formatMul,formatProb,formatDuration,thinkingLuckMul,thinkingProbs,leakChance,leakOutputFactor,packModels,packWeights,agentPackTools,agentPackWeights,upFocusChance,packDiscountMul,packUnitCost,pullBatchCount,pullTotalCost,pullCloneCount,pullIntervalSec,pityGoal,buffMul,totalCopies,bestThinkLevel,isModelOwned,dexInfo,labStats,seriesInfo,agentSynergyMul,agentBoostDetails,invalidateProductionCache,modelTrainMul,modelTrainCost,quoteModelTrain,globalMulParts,globalMul,createProductionContext,modelUnitOutput,modelOutputPerSec,bestSingleCardOutput,leakOutputPerSec,totalTokenPerSec,crystalGainMul,pendingCrystals,passiveCrystalPerSec,offlineRate,computeOfflineProgress};
 if(typeof globalThis!=='undefined')Object.assign(globalThis,economyAPI);if(typeof module!=='undefined'&&module.exports)module.exports=economyAPI;
 
 
@@ -8781,7 +8782,7 @@ function leakCardHTML(opts = {}) {
   const style = opts.delay ? ` style="animation-delay:${opts.delay}ms"` : '';
   const name = escHTML(LEAK_CARD.n);
   const attrs = opts.button ? ` type="button" data-model="leak" data-think="0" aria-label="${name}"` : '';
-  return `<${tag} class="${cls}" data-skin="modern"${style}${attrs}><div class="art"><img alt="" decoding="async" width="100" height="100" src="${leakArtUrl()}"></div><span class="tier">LEAK</span><span class="var">全息</span>${opts.count ? `<span class="cnt">×${formatNum(opts.count)}</span>` : ''}${opts.isNew ? '<span class="newb">NEW</span>' : ''}<div class="body"><div class="nm">${name}</div><div class="cd">复制你最强的单卡产出</div></div></${tag}>`;
+  return `<${tag} class="${cls}" data-skin="modern"${style}${attrs}><div class="art"><img alt="" decoding="async" width="100" height="100" src="${leakArtUrl()}"></div><span class="tier">LEAK</span><span class="var">全息</span>${opts.count ? `<span class="cnt">×${formatNum(opts.count)}</span>` : ''}${opts.isNew ? '<span class="newb">NEW</span>' : ''}<div class="body"><div class="nm">${name}</div><div class="cd">总产出按持有数^0.4折算</div></div></${tag}>`;
 }
 
 if (typeof globalThis !== 'undefined') {
@@ -8861,12 +8862,13 @@ function showCineReveal(item, kind = 'model') {
   if (!cine || !stage) return;
   if (kind === 'leak') {
     const best = bestSingleCardOutput(S, activeBuffs);
-    const copyDesc = best ? `当前镜像复制：${best.model.n}${best.think > 0 ? ` · ${THINK_LEVELS[best.think].name}` : ''} (+${formatNum(best.output)}/s)` : '每份都将镜像复制你最强的单卡产出';
+    const factor = leakOutputFactor(item.count ?? S.leaks ?? 0);
+    const copyDesc = best ? `最高产出单卡：${best.model.n}${best.think > 0 ? ` · ${THINK_LEVELS[best.think].name}` : ''} (+${formatNum(best.output)}/s) · 当前折算 ×${formatNum(factor)}，总产出 +${formatNum(best.output * factor)}/s` : '总产出按持有数^0.4折算';
     stage.innerHTML = `
       <div class="cine-kicker" style="color:#9EDAFF">WEIGHT LEAK DETECTED · .SAFETENSORS</div>
       ${leakCardHTML({ count: item.count, isNew: item.isNew })}
       <div class="cine-title">权重泄露</div>
-      <div class="note" style="color:#B7D4CA;max-width:44ch">${escHTML(copyDesc)} · 首次获得永久 +50% 图鉴产出</div>
+      <div class="note" style="color:#B7D4CA;max-width:44ch">${escHTML(copyDesc)} · 总产出 = 持有数^0.4 × 最高产出单卡 · 首次获得永久 +50% 图鉴产出</div>
       <button class="btn small" type="button" id="cineCloseBtn">收入模型库</button>
     `;
   } else if (kind === 'model') {
@@ -9441,7 +9443,7 @@ function renderModelsView() {
   const showLeak = (S.leaks || 0) > 0 && !uiState.vaultLab && tf === null &&
     (!q || '权重泄露'.includes(q) || 'leak'.includes(q) || 'safetensors'.includes(q) || '镜像'.includes(q));
   const leakBest = showLeak ? bestSingleCardOutput(S, activeBuffs, production) : null;
-  const leakOut = showLeak ? (S.leaks || 0) * (leakBest?.output || 0) : 0;
+  const leakOut = showLeak ? leakOutputPerSec(S, activeBuffs, production) : 0;
 
   const box = $('#vault');
   if (!list.length && !showLeak) {
@@ -9722,9 +9724,10 @@ function showModelDetailModal(modelId, preferThink = 0) {
             <div class="v">${escHTML(copyLabel)}</div>
           </div>
           <div class="meta-cell" style="margin-bottom:8px">
-            <div class="k">单份镜像产出 / 合计实时产出</div>
-            <div class="v" style="color:var(--ok)">+${fmtUI(best?.output || 0)}/s · 总计 +${fmtUI(totalOut)}/s</div>
+            <div class="k">最高单卡产出 · 折算系数 · 权重泄露合计</div>
+            <div class="v" style="color:var(--ok)">+${fmtUI(best?.output || 0)}/s · ×${fmtUI(leakOutputFactor(count))} · +${fmtUI(totalOut)}/s</div>
           </div>
+          <div class="note">产出折算：持有 ${fmtUI(count)} 张时，权重泄露总产出 = 持有数^0.4 × 最高产出单卡；1 张等于 1 张最高产出卡。</div>
           <div class="note">当前权重泄露基础出率：<b class="num">${formatProb(leakChance(S, activeBuffs))}</b>（可通过结晶科技「泄露追踪」与热点「爆料大 V 发帖」提升）</div>
         </div>
       </div>
