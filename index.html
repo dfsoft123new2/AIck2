@@ -7961,11 +7961,11 @@ const TOKEN_UPGRADES = Object.freeze([
 const LEAK_CARD = Object.freeze({
   id: 'leak',
   n: '权重泄露',
-  c: '总产出按持有数^0.6折算',
+  c: '总产出按持有数^0.5折算',
   lab: 'open',
   cap: 0,
   base: 0,
-  d: '一份来路不明的 .safetensors 权重镜像。权重泄露总产出按持有数^0.6折算：1 张等于当前最高产出单卡，n 张等于 n^0.6 张最高产出单卡（含思考强度与微调加成）；首次获得还会永久提供 +50% 图鉴产出加成。'
+  d: '一份来路不明的 .safetensors 权重镜像。权重泄露总产出按持有数^0.5折算：1 张等于当前最高产出单卡，n 张等于 n^0.5 张最高产出单卡（含思考强度与微调加成）；首次获得还会永久提供 +50% 图鉴产出加成。'
 });
 
 const CRYSTAL_RESEARCH = Object.freeze([
@@ -8220,7 +8220,7 @@ function bestSingleCardOutput(S,buffs,context=createProductionContext(S,buffs)){
  }
  return best;
 }
-function leakOutputFactor(count){return Math.pow(Math.max(0,Number(count)||0),.6);}
+function leakOutputFactor(count){return Math.pow(Math.max(0,Number(count)||0),.5);}
 function leakOutputPerSec(S,buffs,context){
  const count=Math.max(0,Number(S.leaks)||0);if(!count)return 0;
  const best=bestSingleCardOutput(S,buffs,context);
@@ -8786,7 +8786,7 @@ function leakCardHTML(opts = {}) {
   const style = opts.delay ? ` style="animation-delay:${opts.delay}ms"` : '';
   const name = escHTML(LEAK_CARD.n);
   const attrs = opts.button ? ` type="button" data-model="leak" data-think="0" aria-label="${name}"` : '';
-  return `<${tag} class="${cls}" data-skin="modern"${style}${attrs}><div class="art"><img alt="" decoding="async" width="100" height="100" src="${leakArtUrl()}"></div><span class="tier">LEAK</span><span class="var">全息</span>${opts.count ? `<span class="cnt">×${formatNum(opts.count)}</span>` : ''}${opts.isNew ? '<span class="newb">NEW</span>' : ''}<div class="body"><div class="nm">${name}</div><div class="cd">总产出按持有数^0.6折算</div></div></${tag}>`;
+  return `<${tag} class="${cls}" data-skin="modern"${style}${attrs}><div class="art"><img alt="" decoding="async" width="100" height="100" src="${leakArtUrl()}"></div><span class="tier">LEAK</span><span class="var">全息</span>${opts.count ? `<span class="cnt">×${formatNum(opts.count)}</span>` : ''}${opts.isNew ? '<span class="newb">NEW</span>' : ''}<div class="body"><div class="nm">${name}</div><div class="cd">总产出按持有数^0.5折算</div></div></${tag}>`;
 }
 
 if (typeof globalThis !== 'undefined') {
@@ -8867,12 +8867,12 @@ function showCineReveal(item, kind = 'model') {
   if (kind === 'leak') {
     const best = bestSingleCardOutput(S, activeBuffs);
     const factor = leakOutputFactor(item.count ?? S.leaks ?? 0);
-    const copyDesc = best ? `最高产出单卡：${best.model.n}${best.think > 0 ? ` · ${THINK_LEVELS[best.think].name}` : ''} (+${formatNum(best.output)}/s) · 当前折算 ×${formatNum(factor)}，总产出 +${formatNum(best.output * factor)}/s` : '总产出按持有数^0.6折算';
+    const copyDesc = best ? `最高产出单卡：${best.model.n}${best.think > 0 ? ` · ${THINK_LEVELS[best.think].name}` : ''} (+${formatNum(best.output)}/s) · 当前折算 ×${formatNum(factor)}，总产出 +${formatNum(best.output * factor)}/s` : '总产出按持有数^0.5折算';
     stage.innerHTML = `
       <div class="cine-kicker" style="color:#9EDAFF">WEIGHT LEAK DETECTED · .SAFETENSORS</div>
       ${leakCardHTML({ count: item.count, isNew: item.isNew })}
       <div class="cine-title">权重泄露</div>
-      <div class="note" style="color:#B7D4CA;max-width:44ch">${escHTML(copyDesc)} · 总产出 = 持有数^0.6 × 最高产出单卡 · 首次获得永久 +50% 图鉴产出</div>
+      <div class="note" style="color:#B7D4CA;max-width:44ch">${escHTML(copyDesc)} · 总产出 = 持有数^0.5 × 最高产出单卡 · 首次获得永久 +50% 图鉴产出</div>
       <button class="btn small" type="button" id="cineCloseBtn">收入模型库</button>
     `;
   } else if (kind === 'model') {
@@ -9736,7 +9736,7 @@ function showModelDetailModal(modelId, preferThink = 0) {
             <div class="k">最高单卡产出 · 折算系数 · 权重泄露合计</div>
             <div class="v" style="color:var(--ok)">+${fmtUI(best?.output || 0)}/s · ×${fmtUI(leakOutputFactor(count))} · +${fmtUI(totalOut)}/s</div>
           </div>
-          <div class="note">产出折算：持有 ${fmtUI(count)} 张时，权重泄露总产出 = 持有数^0.6 × 最高产出单卡；1 张等于 1 张最高产出卡。</div>
+          <div class="note">产出折算：持有 ${fmtUI(count)} 张时，权重泄露总产出 = 持有数^0.5 × 最高产出单卡；1 张等于 1 张最高产出卡。</div>
           <div class="note">当前权重泄露基础出率：<b class="num">${formatProb(leakChance(S, activeBuffs))}</b>（可通过结晶科技「泄露追踪」与热点「爆料大 V 发帖」提升）</div>
         </div>
       </div>
