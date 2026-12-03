@@ -792,6 +792,9 @@ button.agent-card:not(.locked):hover { transform: translateY(-3px); border-color
 .dex-sum { display: flex; flex-wrap: wrap; gap: 12px 28px; align-items: center; }
 .dex-sum .big { font-size: 25px; font-weight: 800; }
 .dex-filter { display: flex; gap: 8px; flex-wrap: wrap; }
+.dex-hide-complete { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 10px; border: 1px solid var(--line); border-radius: var(--r-m); color: var(--ink-2); font-size: 12px; cursor: pointer; }
+.dex-hide-complete input { width: 16px; height: 16px; margin: 0; accent-color: var(--ok); }
+.dex-hide-complete:focus-within { outline: 2px solid var(--copper); outline-offset: 2px; }
 .legend { display: flex; flex-wrap: wrap; gap: 8px 14px; font-size: 12px; color: var(--ink-2); }
 .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
 
@@ -1802,6 +1805,7 @@ html[data-fx="off"] .card:is(.tk-2,.tk-3,.tk-4,.tk-5,.tk-6) .art::after { animat
               <option value="2000">能力 2,000–4,499（早期大模型）</option>
               <option value="0">能力 10–1,999（奠基经典）</option>
             </select>
+            <label class="dex-hide-complete"><input id="dexHideComplete" type="checkbox"><span>隐藏已集齐图鉴</span></label>
           </div>
         </div>
 
@@ -9510,6 +9514,9 @@ function renderDexView() {
 
   const q = uiState.dexSearch.trim().toLowerCase();
   const band = uiState.dexBand === '' ? null : Number(uiState.dexBand);
+  const hideComplete = S.set?.hideCompleteDex === true;
+  const hideCompleteControl = $('#dexHideComplete');
+  if (hideCompleteControl) hideCompleteControl.checked = hideComplete;
   let matched = 0;
   const htmlBlocks = [];
 
@@ -9525,6 +9532,8 @@ function renderDexView() {
         if (band === 0 && m.cap >= 2000) return false;
       }
       if (q && !m.n.toLowerCase().includes(q) && !lab.name.toLowerCase().includes(q)) return false;
+      const copies = S.cards[m.id];
+      if (hideComplete && copies?.length === THINK_LEVELS.length && copies.every(count => Number(count) > 0)) return false;
       return true;
     });
     if (!ms.length) continue;
@@ -10158,6 +10167,10 @@ function bindEvents() {
   // Dex interactions
   $('#dexSearch')?.addEventListener('input', e => { uiState.dexSearch = e.target.value; markDirty('dex'); renderActive(); });
   $('#dexBand')?.addEventListener('change', e => { uiState.dexBand = e.target.value; markDirty('dex'); renderActive(); });
+  $('#dexHideComplete')?.addEventListener('change', e => {
+    S.set.hideCompleteDex = e.target.checked;
+    saveLocal(); markDirty('dex'); renderActive();
+  });
   $('#dexLabGroups')?.addEventListener('click', e => {
     const row = e.target.closest('[data-model]');
     if (row) showModelDetailModal(row.dataset.model, Number(row.dataset.think || 0));
