@@ -1811,8 +1811,8 @@ html[data-fx="off"] .card:is(.tk-2,.tk-3,.tk-4,.tk-5,.tk-6) .art::after { animat
 
         <div class="panel">
           <div class="dex-sum">
-            <div><div class="muted">已拥有模型</div><div class="big num" id="dexOwnedModels">0 / 423</div></div>
-            <div><div class="muted">思考格点亮</div><div class="big num" id="dexCount">0 / 2961</div></div>
+            <div><div class="muted">已拥有模型</div><div class="big num" id="dexOwnedModels">0 / 424</div></div>
+            <div><div class="muted">思考格点亮</div><div class="big num" id="dexCount">0 / 2968</div></div>
             <div><div class="muted">图鉴总加成</div><div class="big num" id="dexBonus" style="color:var(--ok)">×1.00</div></div>
             <div><div class="muted">系列收藏加成</div><div class="big num" id="dexSetBonus" style="color:var(--gold)">×1.00</div></div>
           </div>
@@ -1960,7 +1960,7 @@ html[data-fx="off"] .card:is(.tk-2,.tk-3,.tk-4,.tk-5,.tk-6) .art::after { animat
 'use strict';
 (() => {
 /* =================== 算力祈愿 2 · DATA =================== */
-// 全部模型均为真实公开发布的 AI 模型（共 423 款），无品级、无封印、无虚构、无隐藏、无 Agent 混入。
+// 全部模型均为真实公开发布的 AI 模型（共 424 款），无品级、无封印、无虚构、无隐藏、无 Agent 混入。
 // 独立 Agent 工具库收录 77 款真实 Agent 工具（无变体），基础可装备 5 个，可通过结晶科技扩容至 10 个。
 
 const RESET_THRESHOLD = 42000000000;
@@ -6409,6 +6409,16 @@ const MODELS = Object.freeze([
     "cap": 9520,
     "d": "WebDev 竞技场前三的编码好手。",
     "base": 24740000
+  },
+  {
+    "id": "minimaxm4",
+    "n": "MiniMax M4",
+    "c": "原生多模态 MoE",
+    "lab": "minimax",
+    "s": "mm",
+    "cap": 9568,
+    "d": "MiniMax 的原生多模态混合专家模型，总参数 2.74 万亿，每个 Token 激活 660 亿参数，支持 100 万 Token 上下文。",
+    "base": 26100000
   },
   {
     "id": "sol62",
